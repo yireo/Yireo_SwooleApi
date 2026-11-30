@@ -66,6 +66,33 @@ class StateResetterTest extends TestCase
         (new StateResetter($objectManager))->reset();
     }
 
+    public function testNonObjectSharedInstancesAreIgnored(): void
+    {
+        $storeRepository = $this->createMock(StoreRepositoryInterface::class);
+        $storeRepository->expects($this->once())->method('clean');
+
+        $objectManager = $this->createObjectManager([
+            'scalar' => 'value',
+            'null' => null,
+            StoreRepositoryInterface::class => $storeRepository,
+        ]);
+        (new StateResetter($objectManager))->reset();
+    }
+
+    public function testResetterIsReusedAcrossResets(): void
+    {
+        $storeRepository = $this->createMock(StoreRepositoryInterface::class);
+        $storeRepository->expects($this->exactly(2))->method('clean');
+
+        $stateResetter = new StateResetter($this->createObjectManager([StoreRepositoryInterface::class => $storeRepository]));
+        $stateResetter->reset();
+        $resetter = $this->getProperty($stateResetter, 'resetter');
+        $stateResetter->reset();
+
+        $this->assertNotNull($resetter);
+        $this->assertSame($resetter, $this->getProperty($stateResetter, 'resetter'));
+    }
+
     private function createObjectManager(array $sharedInstances): ObjectManager
     {
         $config = $this->createMock(ConfigInterface::class);

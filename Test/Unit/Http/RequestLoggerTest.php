@@ -50,6 +50,31 @@ class RequestLoggerTest extends TestCase
         $this->assertSame(1, substr_count($contents, "\n"));
     }
 
+    public function testLogLineStartsWithIsoDate(): void
+    {
+        (new RequestLogger($this->logFile))->log('message');
+
+        $contents = (string)file_get_contents($this->logFile);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} message\n$/', $contents);
+    }
+
+    public function testLogLinesAreAppended(): void
+    {
+        $logger = new RequestLogger($this->logFile);
+        $logger->log('first');
+        $logger->log('second');
+
+        $this->assertSame(2, substr_count((string)file_get_contents($this->logFile), "\n"));
+    }
+
+    public function testRequestDurationIsLoggedInMilliseconds(): void
+    {
+        (new RequestLogger($this->logFile, true))->logRequest('{}', 400, 0.25);
+
+        $contents = (string)file_get_contents($this->logFile);
+        $this->assertStringContainsString('Request operation=- length=2 status=400 duration=250.0ms', $contents);
+    }
+
     public function testFailingLogWriteDoesNotThrow(): void
     {
         set_error_handler(function (int $errno, string $errstr): bool {
@@ -78,6 +103,10 @@ class RequestLoggerTest extends TestCase
             ['{"query":"query getProducts { products { id } }"}', 'getProducts'],
             ['{"query":"  mutation placeOrder($a: String) { a }"}', 'placeOrder'],
             ['{"query":"{ products { id } }"}', '-'],
+            ['{"operationName":"","query":"query fallback { a }"}', 'fallback'],
+            ['{"query":"subscription onChange { a }"}', 'onChange'],
+            ['{"query":["query notAString { a }"]}', '-'],
+            ['"just a string"', '-'],
             ['{"operationName":"evil\nname"}', '-'],
             ['{"operationName":["array"]}', '-'],
             ['{"operationName":"'.str_repeat('a', 101).'"}', '-'],

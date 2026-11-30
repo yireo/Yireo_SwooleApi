@@ -44,6 +44,42 @@ class ServerConfigTest extends TestCase
         $this->assertSame(4000, (new ServerConfig(['SWOOLE_API_PORT' => 'abc']))->getPort());
     }
 
+    public function testIpv6HostAndTrimmedValuesAreAccepted(): void
+    {
+        $config = new ServerConfig(['SWOOLE_API_HOST' => ' ::1 ', 'SWOOLE_API_PORT' => " 8080\n"]);
+        $this->assertSame('::1', $config->getHost());
+        $this->assertSame(8080, $config->getPort());
+    }
+
+    public function testPortBoundaries(): void
+    {
+        $this->assertSame(1, (new ServerConfig(['SWOOLE_API_PORT' => '1']))->getPort());
+        $this->assertSame(65535, (new ServerConfig(['SWOOLE_API_PORT' => '65535']))->getPort());
+        $this->assertSame(4000, (new ServerConfig(['SWOOLE_API_PORT' => '0']))->getPort());
+        $this->assertSame(4000, (new ServerConfig(['SWOOLE_API_PORT' => '65536']))->getPort());
+    }
+
+    public function testPackageMaxLengthBoundaries(): void
+    {
+        $max = 64 * 1024 * 1024;
+        $this->assertSame(1024, (new ServerConfig(['SWOOLE_API_PACKAGE_MAX_LENGTH' => '1024']))->getPackageMaxLength());
+        $this->assertSame($max, (new ServerConfig(['SWOOLE_API_PACKAGE_MAX_LENGTH' => (string)$max]))->getPackageMaxLength());
+        $this->assertSame(1048576, (new ServerConfig(['SWOOLE_API_PACKAGE_MAX_LENGTH' => '1023']))->getPackageMaxLength());
+        $this->assertSame(1048576, (new ServerConfig(['SWOOLE_API_PACKAGE_MAX_LENGTH' => (string)($max + 1)]))->getPackageMaxLength());
+    }
+
+    public function testDebugIgnoresUnknownValues(): void
+    {
+        $this->assertFalse((new ServerConfig(['SWOOLE_API_DEBUG' => 'enabled']))->isDebug());
+        $this->assertTrue((new ServerConfig(['SWOOLE_API_DEBUG' => 'on']))->isDebug());
+        $this->assertTrue((new ServerConfig(['SWOOLE_API_DEBUG' => 'yes']))->isDebug());
+    }
+
+    public function testOnlyInvalidTrustedProxiesGiveEmptyList(): void
+    {
+        $this->assertSame([], (new ServerConfig(['SWOOLE_API_TRUSTED_PROXIES' => 'foo, bar']))->getTrustedProxies());
+    }
+
     public function testTrustedProxies(): void
     {
         $this->assertSame(['127.0.0.1', '::1'], (new ServerConfig([]))->getTrustedProxies());
