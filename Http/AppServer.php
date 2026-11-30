@@ -32,6 +32,7 @@ class AppServer
     public function __construct(
         private DirectoryList $directory,
         private StateResetter $stateResetter,
+        private RequestValidator $requestValidator,
     ) {
     }
 
@@ -69,8 +70,8 @@ class AppServer
                 $status = 500;
 
                 try {
-                    json_decode($json);
-                    if (json_last_error() !== JSON_ERROR_NONE) {
+                    $method = (string)($request->server['request_method'] ?? 'GET');
+                    if (!$this->requestValidator->isValid($method, $json)) {
                         $status = 400;
                         $this->sendError($response, $status, 'Invalid JSON request');
 
