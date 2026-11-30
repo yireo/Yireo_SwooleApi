@@ -109,6 +109,8 @@ class ServerGlobals
 
     private function isForwardingHeader(string $name): bool
     {
+        $name = str_replace('_', '-', $name);
+
         return str_starts_with($name, 'x-forwarded-') || in_array($name, self::FORWARDING_HEADERS, true);
     }
 

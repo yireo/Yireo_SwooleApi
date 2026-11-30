@@ -96,6 +96,67 @@ class ServerGlobalsTest extends TestCase
         $this->assertArrayNotHasKey('HTTPS', $result);
     }
 
+    public function testUnderscoreForwardingHeadersAreDroppedFromUntrustedClients(): void
+    {
+        $serverGlobals = new ServerGlobals([], ['127.0.0.1']);
+        $headers = [
+            'host' => 'example.com',
+            'x_forwarded_for' => '1.2.3.4',
+            'X_Forwarded_Proto' => 'https',
+            'client_ip' => '1.2.3.4',
+            'x_real_ip' => '1.2.3.4',
+            'cf_connecting_ip' => '1.2.3.4',
+        ];
+
+        $this->assertSame(['host' => 'example.com'], $serverGlobals->filterHeaders($headers, '203.0.113.7'));
+
+        $result = $serverGlobals->build($headers, ['remote_addr' => '203.0.113.7']);
+        $this->assertArrayNotHasKey('HTTP_X_FORWARDED_FOR', $result);
+        $this->assertArrayNotHasKey('HTTP_X_FORWARDED_PROTO', $result);
+        $this->assertArrayNotHasKey('HTTP_CLIENT_IP', $result);
+        $this->assertArrayNotHasKey('HTTP_X_REAL_IP', $result);
+        $this->assertArrayNotHasKey('HTTP_CF_CONNECTING_IP', $result);
+    }
+
+    public function testRequestKeysOfBaseServerAreRemoved(): void
+    {
+        $serverGlobals = new ServerGlobals([
+            'PATH' => '/usr/bin',
+            'REDIRECT_HTTP_CONTENT_TYPE' => 'text/plain',
+            'CONTENT_LENGTH' => '42',
+            'QUERY_STRING' => 'boot=1',
+        ]);
+
+        $result = $serverGlobals->build([], []);
+        $this->assertSame('/usr/bin', $result['PATH']);
+        $this->assertArrayNotHasKey('REDIRECT_HTTP_CONTENT_TYPE', $result);
+        $this->assertArrayNotHasKey('CONTENT_LENGTH', $result);
+        $this->assertSame('', $result['QUERY_STRING']);
+    }
+
+    public function testContentHeadersAreMapped(): void
+    {
+        $result = (new ServerGlobals([]))->build(
+            ['content-type' => 'application/json', 'content-length' => '17'],
+            ['request_uri' => '/graphql']
+        );
+
+        $this->assertSame('application/json', $result['CONTENT_TYPE']);
+        $this->assertSame('application/json', $result['REDIRECT_HTTP_CONTENT_TYPE']);
+        $this->assertSame('17', $result['CONTENT_LENGTH']);
+        $this->assertSame('/graphql', $result['REQUEST_URI']);
+    }
+
+    public function testForwardedProtoIsCaseInsensitive(): void
+    {
+        $result = (new ServerGlobals([], ['127.0.0.1']))->build(
+            ['x-forwarded-proto' => 'HTTPS'],
+            ['remote_addr' => '127.0.0.1']
+        );
+
+        $this->assertSame('on', $result['HTTPS']);
+    }
+
     public function testForwardingHeadersAreKeptFromTrustedProxies(): void
     {
         $serverGlobals = new ServerGlobals([], ['127.0.0.1']);
