@@ -1,8 +1,9 @@
 schema_version: "1.6.0"
 id: YIREO-SWOOLE-API-2026-002
 published: "2026-12-02T00:00:00Z"
-modified: "2026-12-02T00:00:00Z"
-aliases: []
+modified: "2026-12-02T11:30:00Z"
+aliases:
+  - GHSA-f4r8-6jc2-ph8w
 summary: Client IP address can be spoofed with forwarding headers containing underscores
 details: >
   Swoole keeps underscores in header names. A client that is not a trusted proxy could send
@@ -26,6 +27,8 @@ affected:
 references:
   - type: PACKAGE
     url: https://github.com/yireo/Yireo_SwooleApi
+  - type: ADVISORY
+    url: https://github.com/yireo/Yireo_SwooleApi/security/advisories/GHSA-f4r8-6jc2-ph8w
   - type: FIX
     url: https://github.com/yireo/Yireo_SwooleApi/releases/tag/0.0.2
 database_specific:
