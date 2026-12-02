@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.2] - 02 December 2026
+### Fixed
+- Security: clients could still fake their IP address by sending forwarding headers with underscores instead of dashes (like `x_forwarded_for` or `client_ip`)
+- GraphQL GET requests (`GET /graphql?query=...`) without a request body were rejected with a 400 error
+
 ## [0.0.1] - 27 November 2026
 ### Added
 - Host, port, trusted proxies, worker lifetime and maximum request size can be configured with `SWOOLE_API_HOST`, `SWOOLE_API_PORT`, `SWOOLE_API_TRUSTED_PROXIES`, `SWOOLE_API_MAX_REQUEST` and `SWOOLE_API_PACKAGE_MAX_LENGTH`
